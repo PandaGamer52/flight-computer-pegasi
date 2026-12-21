@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estación terrena GOLO</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23121316%22/%3E%3Cpath d=%22M16 4c4 3 5 8 5 14v4h-10v-4c0-6 1-11 5-14z%22 fill=%22%23f2f4f7%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:dark;--bg:#121316;--card:#1b1d22;--card2:#24272d;--line:rgba(255,255,255,.075);--ink:#eceef2;--mute:#9098a6;--acc:#f2f4f7;--accs:rgba(242,244,247,.12);--ink2:#7d8696;--danger:#ff6b6b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Archivo',system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1,h2,h3{margin:0;font-weight:650;font-stretch:108%}
+.num{font-family:'Michroma',sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.mute{color:var(--mute)}
+.lab{font-size:13px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:0 12px 30px -18px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.03)}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:600}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#0c0d10}
+.btn.pri:hover{filter:brightness(1.1)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.fld{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#14161a;font-size:16px;font-variant-numeric:tabular-nums}
+.fld:focus{border-color:var(--acc);outline:none}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600;background:var(--card2);border:1px solid var(--line)}
+.pill.on{background:var(--accs);border-color:var(--acc);color:var(--ink)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}
+.on .dot,.dot.on{background:var(--acc);box-shadow:0 0 10px var(--acc)}
+
+/* ── Barra lateral ── */
+#rail{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:20;width:84px;height:min(780px,calc(100vh - 32px));background:var(--card);border:1px solid var(--line);border-left:0;border-radius:0 28px 28px 0;display:flex;flex-direction:column;align-items:center;padding:14px 0;box-shadow:0 20px 40px -20px #000}
+#rail .logo{width:56px;height:70px;display:grid;place-items:center;margin-bottom:10px}
+#rail nav{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;width:100%;position:relative}
+#rail nav button{position:relative;height:56px;border:0;background:none;color:var(--mute);display:grid;place-items:center}
+#rail nav button:hover,#rail nav button[aria-current=page]{color:var(--acc)}
+#rail nav button svg{width:26px;height:26px}
+#rail nav button .tip{position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);white-space:nowrap;background:var(--card2);border:1px solid var(--line);color:var(--ink);padding:6px 10px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .15s}
+#rail nav button:hover .tip,#rail nav button:focus-visible .tip{opacity:1}
+#rail nav button .badge{position:absolute;right:20px;top:12px;width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+#ind{position:absolute;right:-1px;width:4px;height:56px;border-radius:4px 0 0 4px;background:var(--acc);box-shadow:0 0 14px var(--acc);transition:top .3s cubic-bezier(.4,0,.2,1)}
+#wsdot{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc);margin-top:8px;animation:blink 1.2s steps(2) infinite}
+main{margin-left:84px;padding:16px clamp(12px,2vw,28px) 28px}
+.page{display:none}.page.act{display:block}
+.ph{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin:6px 0 18px}
+.ph h1{font-size:clamp(26px,3vw,36px);line-height:1.05}
+.ph p{margin:6px 0 0;color:var(--mute);max-width:64ch}
+
+/* ── Vuelo en vivo ── */
+#live{display:grid;grid-template-columns:290px minmax(0,1fr) 290px;grid-template-areas:"mis bar link" "left mid right" "ch ch ch";gap:16px}
+#live .col{display:flex;flex-direction:column;gap:14px}
+#mid{grid-area:mid;position:relative;min-height:520px;border-radius:24px;overflow:hidden;background:radial-gradient(60% 40% at 50% 92%,color-mix(in srgb,var(--acc) 30%,transparent),transparent 70%),radial-gradient(80% 60% at 50% 40%,#1a1c21,transparent)}
+#mid canvas{position:absolute;inset:0;width:100%;height:100%}
+#mid .hud{position:absolute;left:18px;right:18px;bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;pointer-events:none}
+.fsm li{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;font-size:14px;color:var(--mute)}
+.fsm li.past{color:#c3c8d1}
+.fsm li.cur{background:var(--accs);color:var(--ink);font-weight:650}
+.fsm li.cur .dot{background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.fsm li.past .dot{background:#c3c8d1}
+.gauge{position:relative;display:grid;place-items:center}
+.gauge svg{width:100%;max-width:200px;height:auto;overflow:visible}
+.gauge .gv{position:absolute;text-align:center}
+.phase{position:relative;height:6px;border-radius:6px;background:var(--card2);margin:10px 0 8px}
+.phase i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--acc);box-shadow:0 0 12px var(--acc);transition:width .3s}
+.phase b{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--ink);border:3px solid var(--acc);transition:left .3s}
+.phl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.phl span.cur{color:var(--acc);font-weight:700}
+.chart{width:100%;height:220px;display:block}
+.chart text{fill:var(--mute);font-size:12px;font-family:'Archivo',sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.sig{display:flex;align-items:flex-end;gap:3px;height:22px}
+.sig span{width:5px;border-radius:2px;background:var(--card2)}
+.sig span.on{background:var(--acc)}
+@media(max-width:1180px){#live{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"mis link" "bar bar" "mid mid" "left right" "ch ch"}}
+@media(max-width:700px){#live{grid-template-columns:minmax(0,1fr);grid-template-areas:"mis" "bar" "mid" "right" "left" "link" "ch"}#rail{top:auto;bottom:0;transform:none;width:100%;height:68px;flex-direction:row;border-radius:20px 20px 0 0;border:1px solid var(--line);padding:0 8px}#rail .logo,#wsdot{display:none}#rail nav{flex-direction:row}#rail nav button{height:68px;flex:1}#rail nav button .tip{display:none}#ind{display:none}main{margin-left:0;padding-bottom:90px}#mid{min-height:380px}}
+
+/* ── Configurar y testeo ── */
+.sub{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.sub button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;color:var(--mute)}
+.sub button[aria-pressed=true]{background:var(--accs);border-color:var(--acc);color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px 18px}
+label.f{display:flex;flex-direction:column;gap:6px;font-weight:600}
+label.f small{font-weight:400;color:var(--mute);font-size:13px}
+.unit{display:flex;align-items:center;gap:8px}.unit span{color:var(--mute);min-width:42px;flex:none}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px 4px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.st{min-width:112px;justify-content:center}
+.st.ok{background:var(--accs);border-color:var(--acc)}
+.st.err{border-color:var(--danger);color:#ffd0d0}
+.usb{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;padding:20px 22px;margin-bottom:18px}
+.usb.off{border-style:dashed}
+.seg{display:inline-flex;padding:4px;gap:4px;border-radius:999px;background:var(--card2)}
+.seg button{min-height:40px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--mute);font-weight:600}
+.seg button[aria-checked=true]{background:var(--acc);color:#0c0d10}
+.sw{width:44px;height:44px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+.sw[aria-checked=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--bg) inset}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mute);font-size:13px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);opacity:0;visibility:hidden;z-index:60;background:var(--card2);border:1px solid var(--acc);padding:12px 20px;border-radius:999px;font-weight:600;transition:transform .3s;box-shadow:0 10px 30px -10px #000}
+#toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
+.deg{font-family:'Archivo',sans-serif;font-weight:300}
+pre.ser{margin:0;background:#0d0e10;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:12.5px/1.65 'JetBrains Mono',monospace;color:#b9c0cc;overflow-x:auto;max-height:180px}
+
+/* ── Pantalla de carga ── */
+#boot{position:fixed;inset:0;z-index:100;background:#000;display:grid;place-items:center;cursor:pointer;transition:opacity .6s ease,visibility .6s}
+#boot.gone{opacity:0;visibility:hidden}
+#boot .trail{position:absolute;width:min(60vw,380px);height:auto;left:50%;top:50%;transform:translate(-50%,-50%);animation:fade .3s ease 1.35s forwards}
+#boot .trail path.t{stroke-dasharray:520;stroke-dashoffset:520;animation:trail 1.25s cubic-bezier(.3,0,.2,1) .1s forwards}
+#boot .trail g{offset-path:path('M 120 560 C 170 470, 230 380, 230 220');offset-rotate:auto 90deg;animation:fly 1.25s cubic-bezier(.3,0,.2,1) .1s both}
+#lg{width:min(46vw,250px);height:auto;overflow:visible}
+#lg #rocket{transform:translateY(420px);opacity:0;animation:rise .8s cubic-bezier(.2,.8,.2,1) 1.35s forwards}
+#lg .pop{transform-box:fill-box;transform-origin:center;transform:scale(0);animation:pop .55s cubic-bezier(.3,1.5,.5,1) forwards}
+#lg #golo{opacity:0;animation:word .9s cubic-bezier(.2,.8,.2,1) 2.35s forwards;transform-box:fill-box;transform-origin:center}
+#lg #labs{opacity:0;animation:labs .7s ease 2.75s forwards;transform-box:fill-box;transform-origin:center}
+#boot p{position:absolute;bottom:14%;left:0;right:0;text-align:center;color:#9a9a9a;font-size:13px;opacity:0;animation:fade2 .4s ease 2.9s forwards}
+#boot .skip{position:absolute;right:20px;bottom:20px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #444;background:none;color:#ddd}
+@keyframes trail{to{stroke-dashoffset:0}}
+@keyframes fly{from{offset-distance:0%}to{offset-distance:100%}}
+@keyframes fade{to{opacity:0}}
+@keyframes fade2{to{opacity:1}}
+@keyframes rise{to{transform:translateY(0);opacity:1}}
+@keyframes pop{to{transform:scale(1)}}
+@keyframes word{from{opacity:0;transform:scaleX(1.5)}to{opacity:1;transform:scaleX(1)}}
+@keyframes labs{from{opacity:0;transform:scaleX(.2)}to{opacity:1;transform:scaleX(1)}}
+@keyframes blink{50%{opacity:.3}}
+.bat{display:flex;align-items:center;gap:14px}
+.batico{position:relative;width:54px;height:26px;border:2px solid var(--ink);border-radius:6px;padding:2px;flex:none}
+.batico::after{content:"";position:absolute;right:-6px;top:7px;width:3px;height:8px;border-radius:0 2px 2px 0;background:var(--ink)}
+.batico i{display:block;height:100%;border-radius:3px;background:var(--acc);transition:width .4s}
+.batico.low{border-color:var(--danger)}.batico.low i{background:var(--danger)}
+.cells{display:flex;gap:4px;margin-top:10px}.cells span{flex:1;height:6px;border-radius:3px;background:var(--card2)}.cells span.on{background:var(--acc)}
+.pyr{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:14px}.pyr .dot{flex:none}
+.seq{position:relative;margin:10px 0 4px;display:grid;grid-template-columns:96px 1fr;gap:8px 10px;align-items:center}
+.seq .tr{position:relative;height:22px;border-radius:6px;background:var(--card2);overflow:hidden}
+.seq .tr i{position:absolute;top:0;bottom:0;background:var(--acc);border-radius:6px}
+.seq .tr b{position:absolute;top:0;bottom:0;width:2px;background:var(--danger);display:none}
+.seq .tl{font-size:12px;color:var(--mute)}
+.seq .ax{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
+#miniWrap{position:relative;height:280px;border-radius:16px;overflow:hidden;background:radial-gradient(60% 50% at 50% 95%,rgba(242,244,247,.14),transparent 70%),var(--card2)}
+#miniWrap canvas{width:100%;height:100%;display:block}
+#miniRpy{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:10px}
+#miniRpy div{background:var(--card2);border-radius:10px;padding:8px 2px}
+@media(prefers-reduced-motion:reduce){*,*::before{animation-duration:1ms!important;animation-delay:0ms!important;transition:none!important}}
+.empty{padding:36px 20px;text-align:center;color:var(--mute)}
+.empty strong{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.log{font:12px/1.5 'JetBrains Mono',monospace;color:#aeb4bf;background:#0e0f12;border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:150px;overflow:auto;white-space:pre-wrap;margin:0}
+.demo-tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute);margin-left:8px;vertical-align:middle}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.warn{color:#ffd0d0}
+</style>
+</head>
+<body>
+
+<div id="boot" role="dialog" aria-label="Cargando estación terrena">
+<svg class="trail" viewBox="0 0 400 600" aria-hidden="true"><path class="t" d="M 120 560 C 170 470, 230 380, 230 220" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><g><path d="M 0 -16 C 4 -10 5 -4 5 6 L 9 12 L 4 11 L 0 15 L -4 11 L -9 12 L -5 6 C -5 -4 -4 -10 0 -16 Z" fill="#fff"/></g></svg>
+<svg id="lg" viewBox="10 10 1024 1417" role="img" aria-label="GOLO Labs">
+<path id="rocket" d="M525.1 759.3C526.3 756.7 527.6 751.5 528.1 747.8C528.6 744.0 529.4 740.1 529.9 739.2C530.4 738.2 531.2 734.9 531.5 731.9C531.9 728.9 532.8 724.5 533.5 722.0C534.2 719.5 535.1 714.0 535.5 709.8C535.8 705.5 536.7 700.2 537.5 697.9C538.8 694.3 539.0 667.5 539.0 502.6L539.1 311.5L541.8 303.5C546.1 291.3 545.7 291.3 567.1 302.3C581.8 309.9 585.2 311.3 586.7 310.4C588.3 309.4 588.5 307.2 588.8 285.1C589.0 265.3 588.8 260.5 587.6 258.2C586.7 256.7 580.4 249.3 573.5 241.7L561.0 227.8L561.0 177.2C561.0 123.8 560.4 112.3 555.9 91.3C554.9 86.3 554.0 81.2 554.0 80.1C554.0 79.0 553.4 76.6 552.6 74.8C551.8 73.0 549.8 67.2 548.1 62.0C544.5 50.4 542.4 44.5 540.5 40.3C539.7 38.6 539.0 36.8 539.0 36.3C539.0 35.8 536.9 31.2 534.2 26.1C531.6 21.0 528.9 15.5 528.1 13.9C525.5 8.7 518.5 8.7 515.9 13.9C515.1 15.5 512.4 21.0 509.8 26.1C507.1 31.2 505.0 35.8 505.0 36.3C505.0 36.8 504.3 38.6 503.5 40.3C501.6 44.5 499.5 50.4 495.9 62.0C494.2 67.2 492.2 73.0 491.4 74.8C490.6 76.6 490.0 79.0 490.0 80.1C490.0 81.2 489.1 86.3 488.1 91.3C483.6 112.3 483.0 123.8 483.0 177.2L483.0 227.8L470.5 241.7C463.6 249.3 457.3 256.7 456.4 258.2C455.2 260.5 455.0 265.3 455.2 285.1C455.5 307.2 455.7 309.4 457.3 310.4C458.8 311.3 462.2 309.9 476.9 302.3C498.3 291.3 497.9 291.3 502.2 303.5L504.9 311.5L505.0 502.6C505.0 667.5 505.2 694.3 506.5 697.9C507.3 700.2 508.2 705.5 508.5 709.8C508.9 714.0 509.8 719.5 510.5 722.0C511.2 724.5 512.1 728.9 512.5 731.9C512.8 734.9 513.6 738.2 514.1 739.2C514.6 740.1 515.4 744.0 515.9 747.8C516.8 754.7 520.3 764.0 522.0 764.0C522.5 764.0 523.9 761.9 525.1 759.3Z" fill="#fff" fill-rule="evenodd"/>
+<path class="pop" style="animation-delay:1.75s" d="M65.2 512.2C66.1 511.3 71.6 503.4 77.4 494.6C120.1 431.4 185.8 367.9 246.0 331.7C258.0 324.4 259.3 323.5 258.8 321.8C258.3 319.5 235.8 298.8 225.7 291.1C216.1 283.9 201.8 275.0 199.9 275.0C199.3 275.0 197.7 274.1 196.3 273.0C194.9 271.9 193.2 271.0 192.6 271.0C192.0 271.0 188.1 269.6 184.0 267.9C179.9 266.2 173.8 264.3 170.5 263.5C167.2 262.7 162.7 261.7 160.5 261.1C154.1 259.4 113.2 259.7 107.4 261.4C104.7 262.2 98.5 264.1 93.5 265.5C75.6 270.9 60.7 279.9 45.9 294.4C14.3 325.3 3.0 371.3 15.5 417.9C21.5 440.2 32.7 461.5 51.5 486.5C59.6 497.2 61.0 500.2 61.0 507.3C61.0 514.3 62.2 515.7 65.2 512.2ZM983.1 506.3C983.7 498.6 984.9 496.2 994.0 484.5C1045.1 418.8 1046.7 342.1 998.1 294.4C983.3 279.9 968.4 270.9 950.5 265.5C945.5 264.1 939.3 262.2 936.6 261.4C930.8 259.7 889.9 259.4 883.5 261.1C881.3 261.7 876.8 262.7 873.5 263.5C870.2 264.3 864.1 266.2 860.0 267.9C855.9 269.6 852.0 271.0 851.4 271.0C850.8 271.0 849.1 271.9 847.7 273.0C846.3 274.1 844.7 275.0 844.1 275.0C842.2 275.0 827.9 283.9 818.3 291.1C808.2 298.8 785.7 319.5 785.2 321.8C784.7 323.5 786.0 324.4 798.0 331.7C858.2 367.9 923.9 431.4 966.6 494.6C982.0 517.6 982.2 517.7 983.1 506.3Z" fill="#fff" fill-rule="evenodd"/>
+<path class="pop" style="animation-delay:1.9s" d="M229.4 876.5C239.8 873.1 251.9 867.0 260.0 861.0C267.5 855.5 281.9 840.8 287.2 833.5C291.0 828.1 305.0 805.4 305.0 804.5C305.0 804.2 306.2 802.1 307.7 799.7C309.2 797.4 312.0 792.6 313.9 789.0C325.4 768.0 351.2 727.7 365.0 709.3C391.6 673.8 402.0 648.0 402.0 617.9C402.0 608.5 401.6 603.2 400.6 600.9C399.8 599.0 398.9 595.5 398.5 593.0C398.1 590.5 395.4 583.5 392.5 577.5C383.5 558.7 371.3 547.7 350.9 539.9C344.9 537.7 343.2 537.5 326.0 537.5C309.3 537.5 306.8 537.8 300.0 539.9C280.6 546.1 265.0 555.8 248.9 571.9C238.4 582.4 232.6 589.3 209.7 618.8C189.0 645.5 183.5 651.9 149.2 689.9C126.0 715.7 116.0 735.2 112.5 761.8C109.3 785.6 112.3 802.7 123.5 825.5C136.4 851.7 165.1 874.6 190.5 879.0C200.1 880.7 220.6 879.4 229.4 876.5ZM864.8 875.7C894.1 864.7 916.1 841.4 927.4 809.5C936.1 785.1 934.2 757.0 922.2 729.2C916.1 715.2 909.4 706.3 883.7 677.7C861.8 653.2 852.1 641.7 834.3 618.8C810.6 588.4 805.6 582.4 795.1 571.9C779.0 555.8 763.4 546.1 744.0 539.9C737.2 537.8 734.7 537.5 718.0 537.5C700.8 537.5 699.1 537.7 693.1 539.9C672.7 547.7 660.5 558.7 651.5 577.5C648.6 583.5 645.9 590.5 645.5 593.0C645.1 595.5 644.2 599.0 643.4 600.9C642.4 603.2 642.0 608.5 642.0 617.9C642.0 648.0 652.4 673.8 679.0 709.3C692.4 727.3 719.0 768.6 729.5 788.0C732.6 793.6 737.5 802.1 746.3 817.0C765.0 848.6 787.1 867.8 814.6 876.4C824.9 879.6 827.1 879.9 842.5 879.5C854.5 879.2 856.2 878.9 864.8 875.7ZM311.0 702.1C298.9 698.1 292.6 690.0 292.6 678.0C292.5 669.5 295.1 663.6 301.2 658.5C314.0 647.7 335.9 647.6 348.7 658.4C352.4 661.6 356.0 668.8 356.0 673.3C356.0 681.3 345.7 694.1 334.8 699.6C329.5 702.3 315.9 703.8 311.0 702.1ZM715.5 702.1C702.7 698.7 688.0 683.3 688.0 673.3C688.0 668.8 691.6 661.6 695.3 658.4C705.1 650.2 722.7 647.8 734.1 653.2C746.3 659.0 751.5 666.3 751.4 678.0C751.4 688.5 747.1 695.3 737.6 700.2C733.1 702.5 720.9 703.6 715.5 702.1Z" fill="#fff" fill-rule="evenodd"/>
+<path class="pop" style="animation-delay:2.05s" d="M531.9 1018.9C534.5 1017.8 540.6 1012.8 546.4 1007.1C552.0 1001.8 564.8 989.6 575.0 980.0C621.6 936.4 623.5 933.9 623.5 917.5C623.5 909.8 623.1 907.7 620.8 902.7C614.8 889.9 603.2 881.6 586.1 877.9C573.2 875.0 470.8 875.0 457.9 877.9C440.8 881.6 429.2 889.9 423.2 902.7C420.9 907.7 420.5 909.8 420.5 917.5C420.5 933.9 422.5 936.5 469.0 980.0C479.2 989.5 491.8 1001.5 497.0 1006.6C509.0 1018.4 513.5 1021.0 521.5 1021.0C525.4 1021.0 529.1 1020.2 531.9 1018.9Z" fill="#fff" fill-rule="evenodd"/>
+<path id="golo" d="M168.2 1307.1C179.7 1303.2 187.9 1295.4 191.9 1284.5C193.7 1279.7 194.0 1276.7 194.0 1263.1C194.0 1247.9 193.9 1247.3 191.7 1245.2L189.3 1243.0L145.4 1243.2L101.5 1243.5L99.7 1247.2C97.5 1251.7 98.3 1255.5 101.8 1257.8C104.1 1259.3 108.8 1259.6 139.5 1260.0L174.5 1260.5L174.8 1269.3C175.1 1279.9 173.1 1284.6 166.4 1288.5L162.1 1291.0L110.1 1291.0L58.2 1291.0L53.8 1287.7C46.7 1282.3 46.5 1281.7 46.2 1253.5C45.8 1224.7 46.4 1219.8 51.3 1215.3C58.6 1208.5 53.1 1209.0 121.9 1209.0L184.4 1209.0L187.2 1206.3C190.6 1203.1 190.9 1198.4 188.1 1194.9L186.2 1192.5L124.8 1192.2C60.8 1191.9 54.4 1192.2 46.8 1196.1C40.6 1199.3 34.0 1206.0 31.1 1212.0L28.5 1217.5L28.5 1251.0L28.5 1284.5L31.2 1289.5C32.6 1292.2 35.8 1296.3 38.2 1298.6C49.2 1308.9 48.4 1308.8 110.6 1308.9C159.3 1309.0 163.0 1308.9 168.2 1307.1ZM441.6 1306.9C449.1 1304.5 457.1 1297.8 461.7 1290.2L464.5 1285.5L464.5 1250.5L464.5 1215.5L461.6 1210.5C455.6 1200.2 447.6 1194.7 436.2 1193.0C426.2 1191.4 327.9 1192.2 322.8 1193.9C313.2 1197.0 305.3 1205.0 301.5 1215.5C299.1 1222.1 299.0 1223.0 299.0 1250.5C299.0 1276.0 299.2 1279.2 301.0 1284.4C304.0 1293.2 309.5 1299.9 317.5 1304.4C325.1 1308.7 327.2 1308.8 382.3 1308.9C433.3 1309.0 435.3 1308.9 441.6 1306.9ZM738.2 1306.3C741.7 1303.0 741.8 1299.1 738.6 1295.3L736.2 1292.5L673.3 1292.0L610.5 1291.5L607.3 1289.2C605.5 1287.9 602.9 1284.9 601.5 1282.6L599.0 1278.3L599.0 1236.6L599.0 1194.9L595.3 1193.4C590.2 1191.2 585.4 1192.3 583.5 1196.0C581.4 1200.0 581.3 1275.4 583.3 1284.1C585.0 1291.2 589.2 1297.4 595.3 1302.1C604.5 1309.0 602.5 1308.8 672.4 1308.9L735.4 1309.0L738.2 1306.3ZM991.4 1307.0C1001.8 1303.5 1007.9 1298.2 1012.9 1288.3C1014.9 1284.2 1015.0 1282.7 1015.0 1250.0L1015.0 1215.9L1012.4 1211.2C1007.0 1201.4 998.3 1195.1 987.6 1193.1C980.2 1191.7 892.3 1191.6 879.7 1193.0C866.2 1194.4 858.2 1199.9 852.0 1212.0C849.7 1216.4 849.7 1217.1 849.6 1250.5L849.5 1284.5L852.2 1289.5C853.6 1292.2 856.8 1296.3 859.2 1298.6C870.2 1308.9 869.3 1308.8 932.5 1308.9C982.6 1308.9 985.8 1308.8 991.4 1307.0ZM329.5 1291.2C325.8 1289.9 322.1 1286.8 319.8 1283.1C317.5 1279.6 317.5 1278.9 317.5 1250.4L317.5 1221.3L320.3 1217.3C321.8 1215.1 324.8 1212.4 326.9 1211.2C330.7 1209.0 331.2 1209.0 383.2 1209.0L435.7 1209.0L439.1 1211.3C440.9 1212.5 443.6 1215.3 445.1 1217.4L447.7 1221.3L448.5 1248.5L449.2 1275.7L446.6 1280.8C445.2 1283.6 442.4 1287.1 440.3 1288.7L436.7 1291.5L384.1 1291.7C355.2 1291.8 330.6 1291.5 329.5 1291.2ZM878.0 1290.9C874.5 1289.5 872.1 1287.2 868.8 1282.1L866.0 1277.6L866.0 1250.6L866.0 1223.7L868.6 1219.3C870.0 1216.9 873.0 1213.6 875.2 1212.0L879.3 1209.0L933.1 1209.0L986.9 1209.0L991.8 1213.8C998.7 1220.5 999.3 1223.6 998.8 1253.5L998.5 1277.5L995.8 1282.2C994.3 1284.7 991.3 1287.9 989.3 1289.2L985.5 1291.5L933.0 1291.7C899.6 1291.8 879.6 1291.5 878.0 1290.9Z" fill="#fff" fill-rule="evenodd"/>
+<path id="labs" d="M430.6 1423.4C432.5 1421.5 434.0 1419.2 434.0 1418.4C434.0 1417.6 434.9 1416.1 436.0 1415.0C437.8 1413.2 439.3 1413.0 450.5 1413.0C464.1 1413.0 466.0 1413.7 467.5 1419.8C468.5 1423.9 470.9 1426.0 474.6 1426.0C478.7 1426.0 479.5 1424.7 477.6 1421.3C476.3 1418.8 472.0 1409.8 466.0 1396.5C459.7 1382.7 455.6 1374.4 454.6 1373.8C454.0 1373.4 452.0 1373.0 450.2 1373.0C447.4 1373.0 446.5 1373.7 444.0 1377.7C442.3 1380.3 441.0 1382.7 441.0 1383.1C441.0 1383.7 430.6 1406.0 424.2 1418.9C421.6 1424.1 421.6 1424.2 423.5 1425.6C426.2 1427.6 426.9 1427.4 430.6 1423.4ZM335.5 1422.0L335.5 1418.5L321.0 1418.0L306.5 1417.5L306.0 1396.5C305.7 1385.0 305.1 1374.9 304.7 1374.2C303.7 1372.7 299.8 1372.6 298.2 1374.2C296.9 1375.5 296.4 1424.1 297.7 1425.4C298.1 1425.7 306.7 1425.9 316.9 1425.8L335.5 1425.5L335.5 1422.0ZM602.8 1424.1C613.2 1418.8 615.5 1408.0 607.7 1400.7L604.8 1398.0L607.4 1394.2C612.4 1387.0 610.2 1378.2 602.6 1374.6C597.6 1372.3 566.5 1372.2 565.6 1374.6C564.8 1376.7 564.8 1424.5 565.7 1425.3C566.0 1425.7 573.7 1426.0 582.7 1426.0C596.8 1426.0 599.6 1425.7 602.8 1424.1ZM735.0 1423.5C746.3 1417.8 746.8 1403.5 735.8 1398.1C733.4 1397.0 730.6 1396.0 729.6 1396.0C726.6 1396.0 710.6 1391.9 709.2 1390.8C708.6 1390.2 708.0 1388.2 708.0 1386.3C708.0 1383.3 708.5 1382.7 712.2 1381.0C719.2 1377.8 730.0 1379.3 733.8 1384.1C736.1 1386.8 740.5 1386.1 741.6 1382.8C742.1 1381.1 741.5 1379.9 738.7 1377.4C729.7 1369.1 704.3 1371.2 700.4 1380.6C697.6 1387.3 699.3 1395.0 704.3 1398.3C705.6 1399.2 711.9 1400.8 718.1 1402.0C731.4 1404.5 732.1 1404.8 733.8 1408.3C736.7 1414.2 730.9 1418.5 720.4 1418.4C713.5 1418.3 712.8 1418.1 708.4 1414.7C703.1 1410.6 701.9 1410.3 699.6 1412.6C697.7 1414.5 697.7 1414.4 699.5 1418.0C702.2 1423.2 709.0 1425.8 720.3 1425.9C728.8 1426.0 730.7 1425.7 735.0 1423.5ZM575.2 1417.1C574.3 1416.6 574.0 1414.4 574.2 1409.9L574.5 1403.5L582.5 1402.7C590.6 1401.9 599.1 1403.0 601.7 1405.2C602.4 1405.8 603.0 1408.0 603.0 1410.1C603.0 1416.2 599.3 1418.0 586.5 1418.0C581.0 1418.0 575.9 1417.6 575.2 1417.1ZM199.8 1406.8C201.7 1404.9 201.2 1401.2 199.0 1400.0C197.7 1399.3 171.0 1399.0 114.0 1399.2C41.5 1399.5 30.8 1399.7 30.0 1401.0C28.4 1403.5 29.3 1406.4 32.0 1407.1C36.8 1408.4 198.5 1408.1 199.8 1406.8ZM1011.5 1407.1C1014.8 1406.4 1016.1 1403.0 1014.0 1400.4C1012.1 1398.2 848.5 1398.3 845.2 1400.6C842.3 1402.6 842.4 1405.8 845.2 1407.0C847.8 1408.0 1006.8 1408.1 1011.5 1407.1ZM443.2 1404.3C441.2 1403.5 441.8 1401.0 446.0 1392.2C449.4 1385.1 450.3 1384.0 451.5 1385.0C452.3 1385.7 453.0 1386.7 453.0 1387.2C453.0 1387.7 454.6 1391.4 456.5 1395.2C460.8 1404.1 460.3 1405.0 451.1 1404.9C447.5 1404.9 443.9 1404.6 443.2 1404.3ZM575.2 1393.8C574.5 1393.1 574.0 1390.0 574.0 1386.8C574.0 1379.8 574.4 1379.6 587.9 1380.1C595.7 1380.5 597.2 1380.8 599.4 1382.9C600.8 1384.3 602.0 1386.1 602.0 1387.0C602.0 1388.8 598.8 1392.1 595.3 1393.9C592.3 1395.4 576.7 1395.3 575.2 1393.8Z" fill="#fff" fill-rule="evenodd"/>
+</svg>
+<p>Estación terrena GOLO</p>
+<button class="skip" type="button">Saltar animación</button>
+</div>
+
+<aside id="rail">
+<div class="logo"><svg viewBox="10 10 1024 1100" width="52" height="56" aria-label="GOLO Labs" role="img"><path d="M525.1 759.3C526.3 756.7 527.6 751.5 528.1 747.8C528.6 744.0 529.4 740.1 529.9 739.2C530.4 738.2 531.2 734.9 531.5 731.9C531.9 728.9 532.8 724.5 533.5 722.0C534.2 719.5 535.1 714.0 535.5 709.8C535.8 705.5 536.7 700.2 537.5 697.9C538.8 694.3 539.0 667.5 539.0 502.6L539.1 311.5L541.8 303.5C546.1 291.3 545.7 291.3 567.1 302.3C581.8 309.9 585.2 311.3 586.7 310.4C588.3 309.4 588.5 307.2 588.8 285.1C589.0 265.3 588.8 260.5 587.6 258.2C586.7 256.7 580.4 249.3 573.5 241.7L561.0 227.8L561.0 177.2C561.0 123.8 560.4 112.3 555.9 91.3C554.9 86.3 554.0 81.2 554.0 80.1C554.0 79.0 553.4 76.6 552.6 74.8C551.8 73.0 549.8 67.2 548.1 62.0C544.5 50.4 542.4 44.5 540.5 40.3C539.7 38.6 539.0 36.8 539.0 36.3C539.0 35.8 536.9 31.2 534.2 26.1C531.6 21.0 528.9 15.5 528.1 13.9C525.5 8.7 518.5 8.7 515.9 13.9C515.1 15.5 512.4 21.0 509.8 26.1C507.1 31.2 505.0 35.8 505.0 36.3C505.0 36.8 504.3 38.6 503.5 40.3C501.6 44.5 499.5 50.4 495.9 62.0C494.2 67.2 492.2 73.0 491.4 74.8C490.6 76.6 490.0 79.0 490.0 80.1C490.0 81.2 489.1 86.3 488.1 91.3C483.6 112.3 483.0 123.8 483.0 177.2L483.0 227.8L470.5 241.7C463.6 249.3 457.3 256.7 456.4 258.2C455.2 260.5 455.0 265.3 455.2 285.1C455.5 307.2 455.7 309.4 457.3 310.4C458.8 311.3 462.2 309.9 476.9 302.3C498.3 291.3 497.9 291.3 502.2 303.5L504.9 311.5L505.0 502.6C505.0 667.5 505.2 694.3 506.5 697.9C507.3 700.2 508.2 705.5 508.5 709.8C508.9 714.0 509.8 719.5 510.5 722.0C511.2 724.5 512.1 728.9 512.5 731.9C512.8 734.9 513.6 738.2 514.1 739.2C514.6 740.1 515.4 744.0 515.9 747.8C516.8 754.7 520.3 764.0 522.0 764.0C522.5 764.0 523.9 761.9 525.1 759.3ZM65.2 512.2C66.1 511.3 71.6 503.4 77.4 494.6C120.1 431.4 185.8 367.9 246.0 331.7C258.0 324.4 259.3 323.5 258.8 321.8C258.3 319.5 235.8 298.8 225.7 291.1C216.1 283.9 201.8 275.0 199.9 275.0C199.3 275.0 197.7 274.1 196.3 273.0C194.9 271.9 193.2 271.0 192.6 271.0C192.0 271.0 188.1 269.6 184.0 267.9C179.9 266.2 173.8 264.3 170.5 263.5C167.2 262.7 162.7 261.7 160.5 261.1C154.1 259.4 113.2 259.7 107.4 261.4C104.7 262.2 98.5 264.1 93.5 265.5C75.6 270.9 60.7 279.9 45.9 294.4C14.3 325.3 3.0 371.3 15.5 417.9C21.5 440.2 32.7 461.5 51.5 486.5C59.6 497.2 61.0 500.2 61.0 507.3C61.0 514.3 62.2 515.7 65.2 512.2ZM983.1 506.3C983.7 498.6 984.9 496.2 994.0 484.5C1045.1 418.8 1046.7 342.1 998.1 294.4C983.3 279.9 968.4 270.9 950.5 265.5C945.5 264.1 939.3 262.2 936.6 261.4C930.8 259.7 889.9 259.4 883.5 261.1C881.3 261.7 876.8 262.7 873.5 263.5C870.2 264.3 864.1 266.2 860.0 267.9C855.9 269.6 852.0 271.0 851.4 271.0C850.8 271.0 849.1 271.9 847.7 273.0C846.3 274.1 844.7 275.0 844.1 275.0C842.2 275.0 827.9 283.9 818.3 291.1C808.2 298.8 785.7 319.5 785.2 321.8C784.7 323.5 786.0 324.4 798.0 331.7C858.2 367.9 923.9 431.4 966.6 494.6C982.0 517.6 982.2 517.7 983.1 506.3ZM229.4 876.5C239.8 873.1 251.9 867.0 260.0 861.0C267.5 855.5 281.9 840.8 287.2 833.5C291.0 828.1 305.0 805.4 305.0 804.5C305.0 804.2 306.2 802.1 307.7 799.7C309.2 797.4 312.0 792.6 313.9 789.0C325.4 768.0 351.2 727.7 365.0 709.3C391.6 673.8 402.0 648.0 402.0 617.9C402.0 608.5 401.6 603.2 400.6 600.9C399.8 599.0 398.9 595.5 398.5 593.0C398.1 590.5 395.4 583.5 392.5 577.5C383.5 558.7 371.3 547.7 350.9 539.9C344.9 537.7 343.2 537.5 326.0 537.5C309.3 537.5 306.8 537.8 300.0 539.9C280.6 546.1 265.0 555.8 248.9 571.9C238.4 582.4 232.6 589.3 209.7 618.8C189.0 645.5 183.5 651.9 149.2 689.9C126.0 715.7 116.0 735.2 112.5 761.8C109.3 785.6 112.3 802.7 123.5 825.5C136.4 851.7 165.1 874.6 190.5 879.0C200.1 880.7 220.6 879.4 229.4 876.5ZM864.8 875.7C894.1 864.7 916.1 841.4 927.4 809.5C936.1 785.1 934.2 757.0 922.2 729.2C916.1 715.2 909.4 706.3 883.7 677.7C861.8 653.2 852.1 641.7 834.3 618.8C810.6 588.4 805.6 582.4 795.1 571.9C779.0 555.8 763.4 546.1 744.0 539.9C737.2 537.8 734.7 537.5 718.0 537.5C700.8 537.5 699.1 537.7 693.1 539.9C672.7 547.7 660.5 558.7 651.5 577.5C648.6 583.5 645.9 590.5 645.5 593.0C645.1 595.5 644.2 599.0 643.4 600.9C642.4 603.2 642.0 608.5 642.0 617.9C642.0 648.0 652.4 673.8 679.0 709.3C692.4 727.3 719.0 768.6 729.5 788.0C732.6 793.6 737.5 802.1 746.3 817.0C765.0 848.6 787.1 867.8 814.6 876.4C824.9 879.6 827.1 879.9 842.5 879.5C854.5 879.2 856.2 878.9 864.8 875.7ZM311.0 702.1C298.9 698.1 292.6 690.0 292.6 678.0C292.5 669.5 295.1 663.6 301.2 658.5C314.0 647.7 335.9 647.6 348.7 658.4C352.4 661.6 356.0 668.8 356.0 673.3C356.0 681.3 345.7 694.1 334.8 699.6C329.5 702.3 315.9 703.8 311.0 702.1ZM715.5 702.1C702.7 698.7 688.0 683.3 688.0 673.3C688.0 668.8 691.6 661.6 695.3 658.4C705.1 650.2 722.7 647.8 734.1 653.2C746.3 659.0 751.5 666.3 751.4 678.0C751.4 688.5 747.1 695.3 737.6 700.2C733.1 702.5 720.9 703.6 715.5 702.1ZM531.9 1018.9C534.5 1017.8 540.6 1012.8 546.4 1007.1C552.0 1001.8 564.8 989.6 575.0 980.0C621.6 936.4 623.5 933.9 623.5 917.5C623.5 909.8 623.1 907.7 620.8 902.7C614.8 889.9 603.2 881.6 586.1 877.9C573.2 875.0 470.8 875.0 457.9 877.9C440.8 881.6 429.2 889.9 423.2 902.7C420.9 907.7 420.5 909.8 420.5 917.5C420.5 933.9 422.5 936.5 469.0 980.0C479.2 989.5 491.8 1001.5 497.0 1006.6C509.0 1018.4 513.5 1021.0 521.5 1021.0C525.4 1021.0 529.1 1020.2 531.9 1018.9Z" fill="#fff" fill-rule="evenodd"/></svg></div>
+<nav aria-label="Menú principal" id="nav"></nav>
+<div id="wsdot" title="Estación terrena" style="opacity:.2;animation:none"></div>
+</aside>
+
+<main>
+<!-- INICIO -->
+<section class="page" id="p-inicio">
+<div class="ph"><div><h1>Conexión</h1><p>Elige el puerto de la estación terrena. La Golo se detecta sola cuando la conectas por USB‑C.</p></div></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
+<div class="card" style="display:flex;flex-direction:column;gap:14px">
+<h2 style="font-size:18px">Estación terrena</h2>
+<label class="f">Velocidad del puerto<select class="fld" id="baud"><option value="115200" selected>115200 baudios (GS_GOLO2 y GS_LAZARUS)</option><option value="460800">460800 baudios</option><option value="57600">57600 baudios</option><option value="9600">9600 baudios</option></select></label>
+<button class="btn pri" id="btnCon" type="button">Conectar estación</button>
+<button class="btn" id="btnDemo" type="button">Ver demostración sin hardware</button>
+<div class="pill" id="conState"><span class="dot"></span><span>Sin conexión</span></div>
+<small class="mute" id="serialHint">Al conectar, Chrome te pide elegir el puerto del RFM95W.</small>
+</div>
+<div class="card" style="display:flex;flex-direction:column;gap:14px">
+<h2 style="font-size:18px">Golo por USB</h2>
+<div id="usbHome"></div>
+</div>
+<div class="card" style="display:flex;flex-direction:column;gap:14px">
+<h2 style="font-size:18px">Misión</h2>
+<label class="f">Nombre<input class="fld" id="misName" maxlength="15" value="GOLO 2"><small>Se usa en los archivos grabados. Si la Golo está conectada, se guarda también en ella.</small></label>
+<label class="f">Sitio de lanzamiento<input class="fld" id="misSite" value=""></label>
+</div>
+<div class="card" style="display:flex;flex-direction:column;gap:14px">
+<h2 style="font-size:18px">Batería de la Golo</h2>
+<div id="batHome"></div>
+<button class="btn" type="button" data-goc="bat">Cambiar número de celdas</button>
+</div>
+</div>
+</section>
+
+<!-- VUELO EN VIVO -->
+<section class="page act" id="p-vuelo">
+<div id="live">
+<div class="card" style="grid-area:mis;display:flex;align-items:center;gap:14px">
+<div style="flex:1"><div class="lab">Misión</div><div class="num" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="misTitle">GOLO 2</div></div>
+<button class="btn" id="btnRec" type="button" style="display:flex;align-items:center;gap:8px"><span class="dot" id="recDot"></span><span id="recTxt">Grabar</span></button>
+</div>
+<div class="card" style="grid-area:bar;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center">
+<div><div class="lab">Cronómetro de misión</div><div class="num" style="font-size:clamp(26px,3vw,38px);line-height:1.1"><span style="color:var(--acc)">T+</span><span id="clock">00:00.0</span></div></div>
+<div style="flex:1 1 260px"><div class="lab">Fase <b style="color:var(--acc)" id="phaseName">Sin datos</b></div><div class="phase"><i id="phFill"></i><b id="phMark"></b></div><div class="phl" id="phl"></div></div>
+</div>
+<div class="card" style="grid-area:link;display:flex;align-items:center;gap:16px">
+<div class="sig" id="sig" aria-hidden="true"></div>
+<div style="flex:1;display:grid;grid-template-columns:auto auto;gap:2px 12px;font-size:14px;font-variant-numeric:tabular-nums"><span class="mute">RSSI</span><span id="rssi">–</span><span class="mute">SNR</span><span id="snr">–</span><span class="mute">Paquetes</span><span id="pk">–</span><span class="mute">Último</span><span id="age">–</span></div>
+</div>
+
+<div class="col" style="grid-area:left">
+<div class="card"><div class="lab" style="margin-bottom:8px">Estado de vuelo</div><ul class="fsm" id="fsm" style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px"></ul></div>
+<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lab">Roll</span><span class="num" style="font-size:24px" id="roll">0°</span></div><svg class="chart" id="cRoll" style="height:80px" aria-hidden="true"></svg><div style="display:flex;justify-content:space-between" class="lab"><span>Velocidad de giro</span><span style="color:var(--ink)" id="rollRate">0 rad/s</span></div></div>
+<div class="card"><div class="lab" style="margin-bottom:10px">Orientación</div><div id="rpy" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center"></div></div>
+<div class="card"><div class="lab" style="margin-bottom:8px">Pirotecnia</div><div id="pyLive"></div></div>
+</div>
+
+<div id="mid"><canvas id="c3d" aria-label="Modelo 3D del cohete orientado según la telemetría" role="img"></canvas>
+<div class="hud"><div><div class="lab">Inclinación</div><div class="num" style="font-size:22px" id="tilt">0°</div></div><div style="text-align:right"><div class="lab">Aceleración</div><div class="num" style="font-size:22px" id="gHud">0.00 g</div></div></div></div>
+
+<div class="col" style="grid-area:right">
+<div class="card" id="batLive"></div>
+<div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center">
+<div class="gauge" id="gVel"></div><div class="gauge" id="gAlt"></div>
+<div style="text-align:center"><div class="lab">Mach</div><div class="num" id="mach">–</div></div>
+<div style="text-align:center"><div class="lab">Apogeo</div><div class="num" id="apo">–</div></div>
+</div>
+<div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+<div><div class="lab">Fuerza G</div><div class="num" style="font-size:24px" id="gf">0.0 g</div><div class="lab" id="gpk">Pico 0.0 g</div></div>
+<div style="text-align:right"><div class="lab">Satélites</div><div class="num" style="font-size:24px" id="sats">0</div><div class="lab" id="gpsFix">GPS MAX‑M10S</div></div>
+</div>
+<div class="card"><div class="lab">Distancia al cohete</div><div class="num" style="font-size:30px" id="dist">– m</div><div class="lab" id="brg">Rumbo –</div>
+<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:14px;font-variant-numeric:tabular-nums"><div class="lab">Estación terrena</div><div id="gsLL">–</div><div class="mute" id="gsSats">Sin GPS</div></div></div>
+</div>
+
+<div style="grid-area:ch;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px">
+<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="font-size:16px">Altitud y velocidad</h3><div class="legend"><span><i style="background:var(--acc)"></i>Altitud Kalman, m</span><span><i style="background:#7d8696"></i>Velocidad, m/s</span></div></div><svg class="chart" id="cAlt" aria-label="Gráfica de altitud y velocidad"></svg></div>
+<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="font-size:16px">Aceleración y giro</h3><div class="legend"><span><i style="background:var(--acc)"></i>Aceleración X, g</span><span><i style="background:#7d8696"></i>Giro X, rad/s</span></div></div><svg class="chart" id="cAcc" aria-label="Gráfica de aceleración y giro"></svg></div>
+</div>
+<div style="grid-column:1/-1"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span class="lab">Puerto serie de la estación, columnas de GS_GOLO2</span><span class="lab" id="serSrc">Sin conexión</span></div><pre class="ser" id="ser"></pre></div>
+</div>
+</section>
+
+<!-- GRÁFICAS -->
+<section class="page" id="p-graf">
+<div class="ph"><div><h1>Análisis del vuelo</h1><p>Carga el CSV que guardó la estación o el logNNN.csv de la microSD, o abre un vuelo guardado en esta computadora.</p></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="button" id="useLive">Usar la sesión actual</button><label class="btn pri" style="display:inline-flex;align-items:center;gap:8px">Cargar CSV<input type="file" id="csv" accept=".csv,text/csv" style="position:absolute;width:1px;height:1px;opacity:0"></label></div></div>
+<div id="stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px"></div>
+<div class="card">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-bottom:6px"><div class="sub" id="vars" style="margin:0"></div><span class="lab" id="gSrc">Sin vuelo cargado</span></div>
+<div style="position:relative"><svg class="chart" id="cBig" style="height:420px" aria-label="Gráfica del vuelo"></svg><div id="tip" class="card" style="position:absolute;pointer-events:none;padding:8px 12px;font-size:13px;display:none;white-space:nowrap"></div></div>
+</div>
+</section>
+
+<!-- MAPA -->
+<section class="page" id="p-mapa">
+<div class="ph"><div><h1>Trayectoria y recuperación</h1><p>Posición de la Golo por GPS respecto a la estación terrena. Los anillos se ajustan a la distancia.</p></div></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px" id="mapWrap">
+<div class="card" style="padding:0;overflow:hidden;min-height:480px;position:relative"><svg id="map" style="width:100%;height:100%;min-height:480px;display:block" aria-label="Mapa de trayectoria"></svg></div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div class="card"><div class="lab">Última posición de la Golo</div><div class="num" style="font-size:16px;margin-top:6px;line-height:1.7" id="mLL">–</div><div class="lab" style="margin-top:8px">Altitud GPS</div><div class="num" id="mAlt">–</div></div>
+<div class="card"><div class="lab">Desde la estación</div><div class="num" style="font-size:28px" id="mDist">–</div><div class="mute" id="mBrg">–</div></div>
+<button class="btn pri" type="button" id="copyLL">Copiar coordenadas</button>
+<a class="btn" id="gmaps" href="#" style="display:grid;place-items:center;text-decoration:none;color:inherit">Abrir en Google Maps</a>
+</div>
+</div>
+</section>
+
+<!-- CONFIGURAR -->
+<section class="page" id="p-config">
+<div class="ph"><div><h1>Configurar Golo</h1><p>Parámetros guardados en la flash W25Q128 de la Golo. Se aplican al pulsar Guardar en la Golo.</p></div></div>
+<div class="usbBanner"></div>
+<div class="needUsb">
+<div class="sub" id="cfgTabs"></div>
+<div id="cfgBody"></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)">
+<button class="btn pri" type="button" id="save">Guardar en la Golo</button><button class="btn" type="button" id="readBack">Leer de la Golo</button><button class="btn" type="button" id="defaults">Restaurar valores del firmware</button><span class="mute" id="dirty">Todo guardado en la Golo</span>
+</div>
+</div>
+</section>
+
+<!-- TESTEO -->
+<section class="page" id="p-test">
+<div class="ph"><div><h1>Testeo de sensores</h1><p>Deja la Golo quieta sobre la mesa. Cada prueba lee el chip y compara con valores esperados.</p></div><button class="btn pri" type="button" id="testAll">Probar todos</button></div>
+<div class="usbBanner"></div>
+<div class="needUsb">
+<div style="display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px" id="testWrap">
+<div class="card" id="sensors"></div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<div class="card" id="gpsCard"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px"><h3 style="font-size:16px">GPS en vivo</h3><span class="lab">MAX‑M10S por el G071, 10 Hz</span></div><div id="gpsLive"><div class="mute">Conecta la Golo para ver el GPS.</div></div></div>
+<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px"><h3 style="font-size:16px">Orientación del cohete</h3><span class="lab">Mahony de la Golo, 20 Hz por USB</span></div><div id="miniWrap"><canvas id="c3dm" role="img" aria-label="Cohete pequeño que gira igual que la Golo"></canvas></div><div id="miniRpy"></div><p class="mute" style="margin:10px 0 0;font-size:13px">Gira la Golo con la mano. El eje Y del IMU es el eje largo del cohete (como en LAZARUS); sin magnetómetro el rumbo deriva poco a poco.</p></div>
+<div class="card"><h3 style="font-size:16px;margin-bottom:10px">IMU en vivo</h3><div id="imuLive"></div></div>
+<div class="card"><h3 style="font-size:16px;margin-bottom:10px">Mensajes de la Golo</h3><pre class="log" id="usbLog"></pre></div>
+<div class="card"><h3 style="font-size:16px;margin-bottom:10px">Salidas</h3><div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" type="button" data-out="buzz">Probar buzzer</button><button class="btn" type="button" data-out="led">Probar LED</button><button class="btn" type="button" data-out="servo">Mover servos</button></div></div>
+<div class="card" id="pyroTest"></div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- VUELOS -->
+<section class="page" id="p-vuelos">
+<div class="ph"><div><h1>Vuelos guardados</h1><p>Registros de máximos en la flash de la Golo y vuelos grabados en esta computadora. La microSD guarda el logNNN.csv completo: sácala y cárgalo en Gráficas.</p></div></div>
+<div class="card" style="margin-bottom:16px" id="golorec"></div>
+<div class="card" id="flights"></div>
+</section>
+</main>
+<div id="toast" role="status"></div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/cohete.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

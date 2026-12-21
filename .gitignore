@@ -1,0 +1,19 @@
+# Compilación
+build/
+*.elf
+*.bin
+*.hex
+*.map
+
+# Python
+__pycache__/
+.venv/
+
+# Datos de vuelo locales (pueden traer coordenadas GPS)
+vuelo_*.csv
+ensayo_*.csv
+log[0-9]*.csv
+
+# Sistema
+.DS_Store
+Thumbs.db

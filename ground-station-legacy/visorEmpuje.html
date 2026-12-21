@@ -1,0 +1,1606 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Laika Aerospace — Banco de Empuje</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        overflow: hidden;
+        background-color: #1a1a1a;
+        font-family: Arial, sans-serif;
+        color: white;
+      }
+
+      #fondo {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background-color: #1a1a1a;
+        transition: 0.4s ease;
+      }
+      /* Resplandor de "motor encendido" para la vista del ensayo */
+      #fondo.fuego {
+        background-image:
+          radial-gradient(
+            ellipse 50% 30% at 50% 90%,
+            rgba(255, 120, 30, 0.35) 0%,
+            transparent 70%
+          ),
+          radial-gradient(
+            ellipse 25% 18% at 50% 90%,
+            rgba(255, 160, 60, 0.25) 0%,
+            transparent 60%
+          );
+      }
+
+      .page {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: none;
+        z-index: 2;
+        pointer-events: none;
+      }
+      .page.active {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: auto;
+      }
+
+      /* ── TOOLBAR ── */
+      .pill-radio-container {
+        --pill-bg: #222222;
+        --shadow-color: #111111;
+        --shadow-elevation-medium:
+          1px -0.4px 1.2px hsl(var(--shadow-color)/0.3),
+          2.7px -1.2px 3.3px -0.6px hsl(var(--shadow-color)/0.3),
+          5.4px -2.4px 6.6px -1.3px hsl(var(--shadow-color)/0.3),
+          11px -4.8px 13.4px -1.9px hsl(var(--shadow-color)/0.3);
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        left: 0;
+        z-index: 20;
+        display: flex;
+        flex-direction: column;
+        background: var(--pill-bg);
+        border-top-right-radius: 30px;
+        border-bottom-right-radius: 30px;
+        border-right: 1px solid #333333;
+        box-shadow: var(--shadow-elevation-medium);
+        width: 60px;
+        height: 85vh;
+        align-items: center;
+        justify-content: flex-start;
+        overflow: hidden;
+        pointer-events: auto;
+      }
+      .pill-radio-container input {
+        display: none;
+      }
+      .pill-radio-container label {
+        position: absolute;
+        cursor: pointer;
+        font-weight: 600;
+        color: #555555;
+        transition: all ease-in-out 0.3s;
+        z-index: 2;
+        width: 60px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      /* 4 pestañas: Inicio · Ensayo · Gráficas · Guardar */
+      .pill-radio-container label:nth-child(2) {
+        top: calc(15% - 30px);
+      }
+      .pill-radio-container label:nth-child(4) {
+        top: calc(38% - 30px);
+      }
+      .pill-radio-container label:nth-child(6) {
+        top: calc(61% - 30px);
+      }
+      .pill-radio-container label:nth-child(8) {
+        top: calc(84% - 30px);
+      }
+
+      .pill-radio-container input:checked + label {
+        color: #ff7a1e;
+      }
+      .pill-radio-container label:hover {
+        color: #ffffff;
+      }
+      .icon {
+        font-size: 16px;
+        width: 2em;
+        height: 2em;
+        fill: currentColor;
+      }
+      .logo {
+        width: 50px;
+        height: 50px;
+      }
+
+      .pill-indicator {
+        position: absolute;
+        right: 0;
+        width: 3px;
+        height: 60px;
+        background: #ff7a1e;
+        transition: all 0.3s ease-in-out;
+        z-index: 1;
+        border-top-right-radius: 15px;
+        border-bottom-right-radius: 15px;
+        top: calc(15% - 30px);
+      }
+      .pill-radio-container input:nth-child(1):checked ~ .pill-indicator {
+        top: calc(15% - 30px);
+      }
+      .pill-radio-container input:nth-child(3):checked ~ .pill-indicator {
+        top: calc(38% - 30px);
+      }
+      .pill-radio-container input:nth-child(5):checked ~ .pill-indicator {
+        top: calc(61% - 30px);
+      }
+      .pill-radio-container input:nth-child(7):checked ~ .pill-indicator {
+        top: calc(84% - 30px);
+      }
+
+      #ws-dot {
+        position: absolute;
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #444;
+        transition: background 0.3s;
+        z-index: 30;
+      }
+      #ws-dot.connected {
+        background: #1d9e75;
+        box-shadow: 0 0 6px #1d9e75;
+      }
+
+      /* ── INICIO ── */
+      .card {
+        width: 420px;
+        height: 264px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow:
+          0 8px 32px rgba(0, 0, 0, 0.5),
+          inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+        padding: 20px;
+        pointer-events: auto;
+      }
+      .outline {
+        outline: 10px solid #111111;
+        border-radius: 50px;
+        background: #3a1500;
+        width: 40px;
+        transform: scaleY(0.8);
+      }
+      .button {
+        cursor: pointer;
+        width: 3em;
+        height: 3em;
+        border-radius: 1.5em;
+        border: none;
+        background: linear-gradient(-45deg, #7a2e00, #ff7a1e 8px, #7a2e00);
+        transform: translateY(-20%);
+        transition: 0.1s linear;
+      }
+      .button:active {
+        transform: translate(0, 0);
+      }
+
+      /* Toggle Switch */
+      .switch {
+        font-size: 17px;
+        position: relative;
+        display: inline-block;
+        width: 1.2em;
+        height: 3.3em;
+      }
+      .switch .chk {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+      .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ff7a1e;
+        transition: 0.4s;
+        border-radius: 5px;
+      }
+      .slider:before {
+        position: absolute;
+        content: "";
+        height: 0.5em;
+        width: 2.4em;
+        border-radius: 5px;
+        left: -0.6em;
+        top: 0.2em;
+        background-color: #ff7a1e;
+        box-shadow: 0 6px 7px rgba(0, 0, 0, 0.5);
+        transition: 0.4s;
+      }
+      .slider:after {
+        content: "";
+        display: block;
+        background:
+          linear-gradient(transparent 50%, rgba(255, 255, 255, 0.15) 0) 0
+            50%/50% 100%,
+          repeating-linear-gradient(
+              90deg,
+              #ff7a1e 0,
+              #ff7a1e 20%,
+              #ff7a1e 20%,
+              #ff7a1e 40%
+            )
+            0 50%/50% 100%,
+          radial-gradient(circle at 50% 50%, #ff7a1e 25%, transparent 26%);
+        background-repeat: no-repeat;
+        border: 0.25em solid transparent;
+        border-left: 0.4em solid #ff7a1e;
+        border-right: 0 solid transparent;
+        transition:
+          border-left-color 0.1s 0.3s ease-out,
+          transform 0.3s ease-out;
+        transform: translateX(-22.5%) rotate(90deg);
+        transform-origin: 25% 50%;
+        position: relative;
+        top: 0.5em;
+        left: 0.55em;
+        width: 2em;
+        height: 1em;
+        box-sizing: border-box;
+      }
+      .chk:checked + .slider {
+        background-color: #ffffff;
+      }
+      .chk:focus + .slider {
+        box-shadow: 0 0 1px #ff7a1e;
+      }
+      .chk:checked + .slider:before {
+        transform: translateY(2.3em);
+        background-color: #ffffff;
+      }
+      .chk:checked + .slider:after {
+        transform: rotateZ(90deg) rotateY(180deg) translateY(0.45em)
+          translateX(-1.4em);
+        border-left-color: #ffffff;
+      }
+
+      /* Select COM Bloqueable */
+      .sel {
+        width: fit-content;
+        cursor: pointer;
+        position: relative;
+        transition: 300ms;
+        color: white;
+        overflow: visible;
+      }
+      .sel.disabled {
+        opacity: 0.4;
+        pointer-events: none;
+        filter: grayscale(100%);
+      }
+      .sel-selected {
+        background-color: #242424;
+        border: 1px solid #333333;
+        padding: 5px;
+        margin-bottom: 3px;
+        border-radius: 5px;
+        position: relative;
+        z-index: 100;
+        font-size: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-width: 140px;
+        font-weight: bold;
+      }
+      .sel-arrow {
+        position: relative;
+        height: 10px;
+        transform: rotate(-90deg);
+        width: 25px;
+        fill: #ff7a1e;
+        z-index: 100;
+        transition: 300ms;
+      }
+      .sel-options {
+        display: flex;
+        flex-direction: column;
+        border-radius: 5px;
+        padding: 5px;
+        background-color: #242424;
+        border: 1px solid #333333;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        width: 100%;
+        opacity: 0;
+        pointer-events: none;
+        transition: 300ms;
+        z-index: 200;
+        max-height: 150px;
+        overflow-y: auto;
+      }
+      .sel:hover > .sel-options {
+        opacity: 1;
+        pointer-events: all;
+      }
+      .sel:hover > .sel-selected .sel-arrow {
+        transform: rotate(0deg);
+      }
+      .sel-option {
+        border-radius: 5px;
+        padding: 8px;
+        transition: 300ms;
+        background-color: #242424;
+        font-size: 14px;
+        color: #aaaaaa;
+        cursor: pointer;
+      }
+      .sel-option:hover {
+        background-color: #2e2e2e;
+        color: #ff7a1e;
+      }
+
+      /* ── PANELES DEL ENSAYO ── */
+      #left-panel,
+      #right-panel {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        display: none;
+        flex-direction: column;
+        gap: 15px;
+        z-index: 3;
+        pointer-events: none;
+      }
+      #left-panel {
+        left: 80px;
+        width: 210px;
+      }
+      #right-panel {
+        right: 30px;
+        width: 250px;
+        align-items: center;
+        justify-content: center;
+      }
+      #left-panel.active,
+      #right-panel.active {
+        display: flex;
+      }
+
+      .tel-card {
+        background: rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        padding: 12px 14px;
+        color: white;
+        pointer-events: auto;
+      }
+      .tel-label {
+        font-size: 10px;
+        color: #888;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+      }
+      .val-container {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 2px;
+      }
+      .tel-value {
+        font-size: 26px;
+        font-weight: 700;
+        color: #fff;
+        line-height: 1;
+      }
+      .tel-value span {
+        font-size: 12px;
+        font-weight: 400;
+        color: #aaa;
+        margin-left: 3px;
+      }
+      .peak-label {
+        font-size: 14px;
+        font-weight: 700;
+        color: #ff7a1e;
+        opacity: 0;
+        transition: opacity 0.5s ease;
+        pointer-events: none;
+      }
+
+      /* ── GRÁFICA CENTRAL DEL ENSAYO ── */
+      .test-chart-card {
+        width: 60%;
+        max-width: calc(100vw - 600px);
+        min-width: 420px;
+        height: 76%;
+        background: rgba(30, 30, 30, 0.85);
+        border: 1px solid #444;
+        border-radius: 14px;
+        padding: 18px 22px 12px;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(6px);
+        pointer-events: auto;
+      }
+      .test-chart-title {
+        font-size: 13px;
+        color: #888;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .live-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ff4444;
+        box-shadow: 0 0 8px #ff4444;
+        animation: pulse 1.2s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 0.35;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+      #live-thrust-chart {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+      }
+
+      /* ── PÁGINA GRÁFICAS ── */
+      .graph-container {
+        width: 85%;
+        height: 80%;
+        background: rgba(30, 30, 30, 0.9);
+        border: 1px solid #444;
+        border-radius: 12px;
+        padding: 30px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+        pointer-events: auto;
+      }
+      .graph-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .btn-action {
+        background: #333;
+        color: white;
+        border: 1px solid #555;
+        padding: 10px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: 0.2s;
+      }
+      .btn-action:hover {
+        background: #ff7a1e;
+        border-color: #ff7a1e;
+      }
+      .custom-select {
+        background: #222;
+        color: #fff;
+        border: 1px solid #444;
+        padding: 10px 15px;
+        border-radius: 8px;
+        outline: none;
+        font-size: 15px;
+        cursor: pointer;
+        min-width: 260px;
+      }
+      .custom-select option {
+        background: #222;
+      }
+      .custom-select option[value="sim"] {
+        color: #ff7a1e;
+        font-weight: bold;
+      }
+      #main-static-chart {
+        flex-grow: 1;
+        width: 100%;
+        min-height: 0;
+      }
+
+      /* ── RELOJ DE MISIÓN ── */
+      #mission-clock {
+        position: fixed;
+        top: 0px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 100;
+        display: none;
+        width: 700px;
+        max-width: 90vw;
+        height: 70px;
+        justify-content: center;
+        align-items: center;
+        pointer-events: none;
+        user-select: none;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+      .mc-bg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+      }
+      .mc-content {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-top: 18px;
+      }
+      #mission-clock .mc-time {
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: 3px;
+        color: #ffffff;
+        line-height: 1;
+        text-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+      }
+      #mission-clock .tplus {
+        color: #ffffff;
+        font-size: 0.8em;
+        letter-spacing: 2px;
+        margin-right: 6px;
+      }
+
+      /* ── TOAST DE GUARDADO ── */
+      #saved-toast {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%) translateY(20px);
+        background: rgba(20, 20, 20, 0.95);
+        border: 1px solid #ff7a1e;
+        color: #ffd6b0;
+        padding: 12px 22px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        opacity: 0;
+        pointer-events: none;
+        transition: all 0.3s ease;
+        z-index: 200;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      }
+      #saved-toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+    </style>
+
+    <script src="javascript/apexcharts.min.js"></script>
+  </head>
+  <body>
+    <div id="fondo"></div>
+
+    <div id="mission-clock">
+      <svg
+        class="mc-bg"
+        viewBox="0 0 640 60"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="glowWings" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.12" />
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.0" />
+          </linearGradient>
+        </defs>
+        <path d="M0,45 L160,45 L200,5 L200,0 L0,0 Z" fill="url(#glowWings)" />
+        <path
+          d="M440,5 L480,45 L640,45 L640,0 L440,0 Z"
+          fill="url(#glowWings)"
+        />
+        <path
+          d="M0,45 L160,45 L200,5 L440,5 L480,45 L640,45"
+          fill="none"
+          stroke="rgba(255, 255, 255, 0.2)"
+          stroke-width="1"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        />
+      </svg>
+      <div class="mc-content">
+        <div class="mc-time">
+          <span class="tplus">T+</span><span id="mc-digits">00:00:00.00</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="pill-radio-container">
+      <input name="plan" id="pill-home" type="radio" checked />
+      <label for="pill-home"
+        ><img src="images/LAIKA LOGO BLANCO.png" class="logo"
+      /></label>
+
+      <input name="plan" id="pill-sim" type="radio" />
+      <label for="pill-sim" title="Ensayo en vivo">
+        <svg
+          class="icon"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+        >
+          <!-- Llama / motor encendido -->
+          <path
+            d="M12 2c0 4-3 5-3 8a3 3 0 0 0 1 2.2C9.4 13.6 9 13 9 12c0-2 2-3 2-5 1 1 4 3 4 6a4 4 0 0 1-1.2 2.9A3 3 0 0 0 15 14c0-1 .5-1.8.5-1.8C16.4 13.3 17 14.6 17 16a5 5 0 1 1-10 0c0-4 5-6 5-14z"
+          />
+        </svg>
+      </label>
+
+      <input name="plan" id="pill-graphs" type="radio" />
+      <label for="pill-graphs" title="Gráficas">
+        <svg
+          class="icon"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 50 50"
+          fill="currentColor"
+        >
+          <path
+            d="M 45 2 C 43.894531 2 43 2.894531 43 4 C 43 4.292969 43.074219 4.5625 43.1875 4.8125 L 35.1875 16 C 35.125 15.996094 35.0625 16 35 16 C 34.601563 16 34.21875 16.109375 33.90625 16.3125 L 27 12.875 C 26.933594 11.828125 26.0625 11 25 11 C 23.894531 11 23 11.894531 23 13 C 23 13.105469 23.015625 13.210938 23.03125 13.3125 L 15.71875 19.125 C 15.496094 19.039063 15.253906 19 15 19 C 14 19 13.179688 19.730469 13.03125 20.6875 L 6.21875 23.4375 C 5.878906 23.171875 5.460938 23 5 23 C 3.894531 23 3 23.894531 3 25 C 3 26.105469 3.894531 27 5 27 C 6.007813 27 6.832031 26.253906 6.96875 25.28125 L 13.78125 22.5625 C 14.121094 22.828125 14.539063 23 15 23 C 16.105469 23 17 22.105469 17 21 C 17 20.894531 16.984375 20.789063 16.96875 20.6875 L 24.28125 14.875 C 24.503906 14.960938 24.746094 15 25 15 C 25.398438 15 25.78125 14.890625 26.09375 14.6875 L 33 18.125 C 33.066406 19.171875 33.9375 20 35 20 C 36.105469 20 37 19.105469 37 18 C 37 17.707031 36.925781 17.4375 36.8125 17.1875 L 44.8125 6 C 44.875 6.003906 44.9375 6 45 6 C 46.105469 6 47 5.105469 47 4 C 47 2.894531 46.105469 2 45 2 Z M 41 15 L 41 50 L 49 50 L 49 15 Z M 43 17 L 47 17 L 47 48 L 43 48 Z M 21 24 L 21 50 L 29 50 L 29 24 Z M 23 26 L 27 26 L 27 48 L 23 48 Z M 31 29 L 31 50 L 39 50 L 39 29 Z M 33 31 L 37 31 L 37 48 L 33 48 Z M 11 32 L 11 50 L 19 50 L 19 32 Z M 13 34 L 17 34 L 17 48 L 13 48 Z M 1 36 L 1 50 L 9 50 L 9 36 Z M 3 38 L 7 38 L 7 48 L 3 48 Z"
+          />
+        </svg>
+      </label>
+
+      <input name="plan" id="pill-save" type="radio" />
+      <label for="pill-save" title="Guardar">
+        <svg
+          class="icon"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 50 50"
+          fill="currentColor"
+        >
+          <path
+            d="M 25 3 C 23.894531 3 23 3.894531 23 5 C 23 6.105469 23.894531 7 25 7 C 26.105469 7 27 6.105469 27 5 C 27 3.894531 26.105469 3 25 3 Z M 25 9 C 23.894531 9 23 9.894531 23 11 C 23 12.105469 23.894531 13 25 13 C 26.105469 13 27 12.105469 27 11 C 27 9.894531 26.105469 9 25 9 Z M 24.78125 14.96875 C 23.75 15.082031 22.976563 15.964844 23 17 L 23 34.1875 L 19.40625 30.59375 C 19.03125 30.199219 18.511719 29.972656 17.96875 29.96875 C 17.15625 29.976563 16.429688 30.472656 16.128906 31.226563 C 15.824219 31.980469 16.011719 32.839844 16.59375 33.40625 L 23.34375 40.125 C 23.371094 40.179688 23.402344 40.230469 23.4375 40.28125 L 23.59375 40.40625 C 24.019531 40.835938 24.613281 41.046875 25.214844 40.988281 C 25.816406 40.925781 26.355469 40.597656 26.6875 40.09375 L 33.40625 33.40625 C 34.003906 32.925781 34.273438 32.148438 34.101563 31.402344 C 33.929688 30.652344 33.347656 30.070313 32.597656 29.898438 C 31.851563 29.726563 31.074219 29.996094 30.59375 30.59375 L 27 34.1875 L 27 17 C 27.007813 16.457031 26.796875 15.9375 26.414063 15.554688 C 26.03125 15.171875 25.511719 14.960938 24.96875 14.96875 C 24.90625 14.964844 24.84375 14.964844 24.78125 14.96875 Z M 2 33 L 2 44.90625 C 2 46.589844 3.410156 48 5.09375 48 L 44.90625 48 C 46.589844 48 48 46.589844 48 44.90625 L 48 33 L 44 33 L 44 44 L 6 44 L 6 33 Z"
+          />
+        </svg>
+      </label>
+
+      <div id="ws-dot" title="WebSocket status"></div>
+      <div class="pill-indicator"></div>
+    </div>
+
+    <!-- ── INICIO ── -->
+    <div class="page active" id="page-home">
+      <div
+        style="
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 60px;
+          width: 100%;
+          pointer-events: auto;
+        "
+      >
+        <div class="card" style="justify-content: center; gap: 40px">
+          <label class="switch">
+            <input type="checkbox" class="chk" id="switchh" />
+            <span class="slider"></span>
+          </label>
+
+          <div class="sel disabled" id="com-select">
+            <div class="sel-selected">
+              <span id="port-label">Esperando COM...</span>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                height="1em"
+                viewBox="0 0 512 512"
+                class="sel-arrow"
+              >
+                <path
+                  d="M233.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 338.7 86.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z"
+                />
+              </svg>
+            </div>
+            <div class="sel-options" id="com-options"></div>
+          </div>
+
+          <div class="outline">
+            <button
+              class="button"
+              id="launch1"
+              title="Iniciar ensayo de empuje"
+            ></button>
+          </div>
+        </div>
+        <img
+          src="images/laikaanimated.gif"
+          alt="Logo"
+          style="
+            width: 400px;
+            filter: invert(55%) sepia(80%) saturate(600%) hue-rotate(350deg)
+              brightness(1.1);
+          "
+        />
+      </div>
+    </div>
+
+    <!-- ── ENSAYO EN VIVO ── -->
+    <div class="page" id="page-sim">
+      <div class="test-chart-card">
+        <div class="test-chart-title" style="justify-content: space-between">
+          <span style="display: flex; align-items: center; gap: 8px">
+            <span class="live-dot"></span> Empuje vs. Tiempo · en vivo
+          </span>
+          <div class="outline" style="margin-left: auto">
+            <button
+              class="button"
+              id="stop-btn"
+              title="Cortar comunicación"
+            ></button>
+          </div>
+        </div>
+        <div id="live-thrust-chart"></div>
+      </div>
+    </div>
+
+    <!-- Panel izquierdo: métricas del ensayo (overlay) -->
+    <div id="left-panel">
+      <div class="tel-card">
+        <div class="tel-label">Empuje actual</div>
+        <div class="val-container">
+          <div class="tel-value" id="val-thrust-now">0<span>kg</span></div>
+        </div>
+      </div>
+      <div class="tel-card">
+        <div class="tel-label">Empuje máximo</div>
+        <div class="val-container">
+          <div class="tel-value" id="val-thrust-max" style="color: #ff7a1e">
+            0<span>kg</span>
+          </div>
+        </div>
+      </div>
+      <div class="tel-card">
+        <div class="tel-label">Impulso total</div>
+        <div class="val-container">
+          <div class="tel-value" id="val-impulse">0<span>N·s</span></div>
+        </div>
+      </div>
+      <div class="tel-card">
+        <div class="tel-label">Duración</div>
+        <div class="val-container">
+          <div class="tel-value" id="val-duration">0<span>s</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel derecho: gauge de empuje (overlay) -->
+    <div id="right-panel">
+      <div
+        style="
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          position: relative;
+        "
+      >
+        <div id="chart-thrust"></div>
+        <div
+          class="peak-label"
+          id="thrust-peak"
+          style="
+            position: absolute;
+            top: 70%;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+          "
+        ></div>
+      </div>
+    </div>
+
+    <!-- ── GRÁFICAS ── -->
+    <div class="page" id="page-graphs">
+      <div class="graph-container">
+        <div class="graph-header">
+          <button class="btn-action" id="btn-load-csv">📂 Cargar CSV</button>
+          <select class="custom-select" id="graph-select" disabled>
+            <option value="" disabled selected>Esperando datos...</option>
+            <option value="thrust">Empuje vs Tiempo</option>
+            <option value="sim">▶ Reproducir archivo en vivo</option>
+          </select>
+        </div>
+        <div id="main-static-chart"></div>
+      </div>
+    </div>
+
+    <script>
+      // ═══════════════════════════════════════════
+      // ESTADO Y BUFFERS
+      // ═══════════════════════════════════════════
+      let flightData = null; // datos cargados/guardados {time:[], thrust:[]}
+      let selectedComPort = "";
+
+      const G0 = 9.80665; // m/s² — para convertir kgf -> N en el impulso
+
+      // Datos del ensayo en vivo
+      let liveData = []; // [[t, empuje], ...] para la gráfica central
+      let recordBuf = []; // [{t, thrust}] para el botón Guardar
+      let liveT0 = null; // tiempo (s) del primer frame -> tiempo relativo
+      let prevT = null,
+        prevThrust = 0;
+      let maxThrust = 0,
+        maxTime = 0,
+        impulseNs = 0;
+      let thrustGaugeMax = 20; // kg — la gauge autoescala su tope
+      let liveDirty = false; // hay datos nuevos por dibujar
+
+      // ── RELOJ DE MISIÓN ──
+      let missionClockInterval = null;
+      let missionClockStart = null;
+      let clockOnSimPage = false;
+
+      // ═══════════════════════════════════════════
+      // UTILIDADES DE AUTOESCALA DE EJES
+      // ═══════════════════════════════════════════
+      // Redondea hacia arriba a un número "bonito" (1,2,5 ×10ⁿ)
+      function niceMax(v, minStep) {
+        minStep = minStep || 1;
+        if (v <= 0) return minStep;
+        const pow = Math.pow(10, Math.floor(Math.log10(v)));
+        const n = v / pow;
+        let nice;
+        if (n <= 1) nice = 1;
+        else if (n <= 2) nice = 2;
+        else if (n <= 5) nice = 5;
+        else nice = 10;
+        return Math.max(nice * pow, minStep);
+      }
+      // Tope de tiempo ajustado fino para que el eje X siga de cerca a la medida
+      function softCeilTime(v) {
+        if (v <= 5) return Math.max(Math.ceil(v * 2) / 2, 1); // pasos de 0.5 s
+        if (v <= 20) return Math.ceil(v); // pasos de 1 s
+        if (v <= 60) return Math.ceil(v / 5) * 5; // pasos de 5 s
+        return Math.ceil(v / 10) * 10; // pasos de 10 s
+      }
+
+      // ═══════════════════════════════════════════
+      // RELOJ DE MISIÓN
+      // ═══════════════════════════════════════════
+      function startMissionClock() {
+        if (missionClockInterval) return;
+        missionClockStart = Date.now();
+        const clockEl = document.getElementById("mission-clock");
+        clockEl.style.display = clockOnSimPage ? "flex" : "none";
+
+        missionClockInterval = setInterval(() => {
+          if (!clockOnSimPage) return;
+          const elapsed = Date.now() - missionClockStart;
+          const totalCs = Math.floor(elapsed / 10);
+          const cs = totalCs % 100;
+          const totalSec = Math.floor(totalCs / 100);
+          const secs = totalSec % 60;
+          const totalMin = Math.floor(totalSec / 60);
+          const mins = totalMin % 60;
+          const hrs = Math.floor(totalMin / 60);
+          const pad = (n, d = 2) => String(n).padStart(d, "0");
+          const dig = document.getElementById("mc-digits");
+          if (dig)
+            dig.textContent = `${pad(hrs)}:${pad(mins)}:${pad(secs)}.${pad(cs)}`;
+        }, 50);
+      }
+      function stopMissionClock() {
+        if (missionClockInterval) {
+          clearInterval(missionClockInterval);
+          missionClockInterval = null;
+        }
+        document.getElementById("mission-clock").style.display = "none";
+        const dig = document.getElementById("mc-digits");
+        if (dig) dig.textContent = "00:00:00.00";
+      }
+
+      // ═══════════════════════════════════════════
+      // RESET TOTAL DEL ENSAYO
+      // ═══════════════════════════════════════════
+      function resetTest() {
+        liveData = [];
+        recordBuf = [];
+        liveT0 = null;
+        prevT = null;
+        prevThrust = 0;
+        maxThrust = 0;
+        maxTime = 0;
+        impulseNs = 0;
+        thrustGaugeMax = 20;
+        liveDirty = false;
+
+        try {
+          gaugeThrust.updateSeries([0]);
+        } catch (e) {}
+        try {
+          liveThrustChart.updateOptions(
+            {
+              series: [{ data: [] }],
+              xaxis: { min: 0, max: 2 },
+              yaxis: { min: 0, max: 10 },
+            },
+            false,
+            false,
+          );
+        } catch (e) {}
+
+        document.getElementById("val-thrust-now").innerHTML = "0<span>kg</span>";
+        document.getElementById("val-thrust-max").innerHTML = "0<span>kg</span>";
+        document.getElementById("val-impulse").innerHTML = "0<span>N·s</span>";
+        document.getElementById("val-duration").innerHTML = "0<span>s</span>";
+
+        const pk = document.getElementById("thrust-peak");
+        pk.style.opacity = "0";
+        pk.textContent = "";
+
+        stopMissionClock();
+        window._lastLiveRedraw = 0;
+      }
+
+      // ═══════════════════════════════════════════
+      // APEXCHARTS — GAUGE DE EMPUJE (derecha)
+      // ═══════════════════════════════════════════
+      var gaugeThrust = new ApexCharts(document.querySelector("#chart-thrust"), {
+        series: [0],
+        chart: {
+          height: 240,
+          width: 240,
+          type: "radialBar",
+          background: "transparent",
+          toolbar: { show: false },
+          animations: { enabled: true, easing: "easeinout", speed: 200 },
+        },
+        theme: { mode: "dark" },
+        plotOptions: {
+          radialBar: {
+            startAngle: -135,
+            endAngle: 225,
+            hollow: { margin: 0, size: "68%", background: "transparent" },
+            track: {
+              background: "#2a2a2a",
+              strokeWidth: "67%",
+              dropShadow: {
+                enabled: true,
+                top: -3,
+                left: 0,
+                blur: 4,
+                opacity: 0.4,
+              },
+            },
+            dataLabels: {
+              name: {
+                offsetY: -10,
+                show: true,
+                color: "rgba(255,255,255,0.45)",
+                fontSize: "12px",
+              },
+              value: {
+                // v es el porcentaje; reconstruimos los kg con el tope vigente
+                formatter: (v) =>
+                  ((v * thrustGaugeMax) / 100).toFixed(1) + " kg",
+                color: "#ffffff",
+                fontSize: "26px",
+                show: true,
+              },
+            },
+          },
+        },
+        fill: {
+          type: "gradient",
+          gradient: {
+            shade: "dark",
+            type: "horizontal",
+            shadeIntensity: 0.5,
+            gradientToColors: ["#FFD700"],
+            inverseColors: true,
+            opacityFrom: 1,
+            opacityTo: 1,
+            stops: [0, 100],
+          },
+        },
+        colors: ["#FF7A1E"],
+        stroke: { lineCap: "round" },
+        labels: ["Empuje"],
+      });
+      gaugeThrust.render();
+
+      // ═══════════════════════════════════════════
+      // APEXCHARTS — GRÁFICA CENTRAL EN VIVO
+      // (límites de tiempo y empuje autoajustables)
+      // ═══════════════════════════════════════════
+      const liveThrustChart = new ApexCharts(
+        document.querySelector("#live-thrust-chart"),
+        {
+          series: [{ name: "Empuje", data: [] }],
+          chart: {
+            type: "area",
+            height: "100%",
+            background: "transparent",
+            toolbar: { show: false },
+            animations: {
+              enabled: true,
+              easing: "linear",
+              dynamicAnimation: { speed: 120 },
+            },
+          },
+          theme: { mode: "dark" },
+          stroke: { curve: "smooth", width: 3 },
+          colors: ["#FF7A1E"],
+          fill: {
+            type: "gradient",
+            gradient: {
+              shadeIntensity: 1,
+              opacityFrom: 0.45,
+              opacityTo: 0.05,
+              stops: [0, 100],
+            },
+          },
+          dataLabels: { enabled: false },
+          markers: { size: 0 },
+          xaxis: {
+            type: "numeric",
+            min: 0,
+            max: 2,
+            tickAmount: 8,
+            decimalsInFloat: 1,
+            title: { text: "Tiempo (s)", style: { color: "#888" } },
+            labels: { style: { colors: "#888" } },
+          },
+          yaxis: {
+            min: 0,
+            max: 10,
+            decimalsInFloat: 1,
+            title: { text: "Empuje (kg)", style: { color: "#888" } },
+            labels: { style: { colors: "#888" } },
+          },
+          grid: { borderColor: "#333", strokeDashArray: 4 },
+          tooltip: {
+            x: { formatter: (v) => Number(v).toFixed(2) + " s" },
+            y: { formatter: (v) => Number(v).toFixed(2) + " kg" },
+          },
+        },
+      );
+      liveThrustChart.render();
+
+      // ═══════════════════════════════════════════
+      // APEXCHARTS — GRÁFICA ESTÁTICA (página Gráficas)
+      // ═══════════════════════════════════════════
+      const staticChart = new ApexCharts(
+        document.querySelector("#main-static-chart"),
+        {
+          series: [{ name: "Empuje (kg)", data: [] }],
+          chart: {
+            type: "area",
+            height: "100%",
+            background: "transparent",
+            toolbar: { show: true },
+            animations: { enabled: false },
+          },
+          stroke: { curve: "smooth", width: 2 },
+          fill: {
+            type: "gradient",
+            gradient: {
+              shadeIntensity: 1,
+              opacityFrom: 0.5,
+              opacityTo: 0,
+              stops: [0, 100],
+            },
+          },
+          colors: ["#FF7A1E"],
+          theme: { mode: "dark" },
+          xaxis: { type: "numeric", title: { text: "Tiempo (s)" } },
+          yaxis: { min: 0, title: { text: "Empuje (kg)" } },
+          grid: { borderColor: "#333", strokeDashArray: 4 },
+          dataLabels: { enabled: false },
+          markers: { size: 0 },
+          tooltip: {
+            x: { formatter: (v) => Number(v).toFixed(2) + " s" },
+            y: { formatter: (v) => Number(v).toFixed(2) + " kg" },
+          },
+        },
+      );
+      staticChart.render();
+
+      // ═══════════════════════════════════════════
+      // INGESTA DE MUESTRAS EN VIVO
+      // (se llama por CADA muestra recibida — sin pérdidas)
+      // ═══════════════════════════════════════════
+      function ingestSample(tRaw, thrust) {
+        if (!isFinite(tRaw) || !isFinite(thrust)) return;
+        if (liveT0 === null) liveT0 = tRaw;
+        const t = tRaw - liveT0; // tiempo relativo (s)
+        if (t < 0) return;
+
+        liveData.push([t, thrust]);
+        recordBuf.push({ t: t, thrust: thrust });
+
+        // Impulso total (integral trapezoidal) — kgf -> N
+        if (prevT !== null) {
+          const dt = t - prevT;
+          if (dt > 0) impulseNs += ((thrust + prevThrust) / 2) * G0 * dt;
+        }
+        prevT = t;
+        prevThrust = thrust;
+
+        if (thrust > maxThrust) maxThrust = thrust;
+        if (t > maxTime) maxTime = t;
+
+        // Texto en vivo (barato — cada muestra)
+        document.getElementById("val-thrust-now").innerHTML =
+          thrust.toFixed(2) + "<span>kg</span>";
+        document.getElementById("val-thrust-max").innerHTML =
+          maxThrust.toFixed(2) + "<span>kg</span>";
+        document.getElementById("val-impulse").innerHTML =
+          impulseNs.toFixed(1) + "<span>N·s</span>";
+        document.getElementById("val-duration").innerHTML =
+          maxTime.toFixed(2) + "<span>s</span>";
+
+        // Arrancar el reloj en la primera muestra
+        if (!missionClockInterval) {
+          clockOnSimPage = document
+            .getElementById("page-sim")
+            .classList.contains("active");
+          startMissionClock();
+          if (
+            document.getElementById("page-sim").classList.contains("active")
+          ) {
+            document.getElementById("mission-clock").style.display = "flex";
+          }
+        }
+
+        liveDirty = true;
+      }
+
+      // ── Redibujado pesado, limitado a ~9 FPS ──
+      function redrawLive() {
+        // Autoescala de la gauge: si el empuje rebasa el tope, lo subimos
+        if (maxThrust > thrustGaugeMax * 0.92) {
+          thrustGaugeMax = niceMax(maxThrust * 1.25, 5);
+        }
+        gaugeThrust.updateSeries([
+          Math.min((prevThrust / thrustGaugeMax) * 100, 100),
+        ]);
+
+        // Etiqueta de máximo (igual que se hacía con la altura)
+        if (maxThrust > 0.1) {
+          const pk = document.getElementById("thrust-peak");
+          pk.textContent = "▲ " + maxThrust.toFixed(1) + " kg";
+          pk.style.opacity = "1";
+        }
+
+        // Gráfica central con límites X (tiempo) e Y (empuje) ajustados a la medida
+        liveThrustChart.updateOptions(
+          {
+            series: [{ data: liveData }],
+            xaxis: { min: 0, max: Math.max(softCeilTime(maxTime), 2) },
+            yaxis: { min: 0, max: Math.max(niceMax(maxThrust * 1.12, 1), 1) },
+          },
+          false,
+          false,
+        );
+      }
+
+      (function liveRedrawLoop() {
+        requestAnimationFrame(liveRedrawLoop);
+        const now = Date.now();
+        if (
+          liveDirty &&
+          (!window._lastLiveRedraw || now - window._lastLiveRedraw > 110)
+        ) {
+          redrawLive();
+          window._lastLiveRedraw = now;
+          liveDirty = false;
+        }
+      })();
+
+      // ═══════════════════════════════════════════
+      // NAVEGACIÓN
+      // ═══════════════════════════════════════════
+      function showPage(name) {
+        document
+          .querySelectorAll(".page")
+          .forEach((p) => p.classList.remove("active"));
+        const fondo = document.getElementById("fondo");
+        const lp = document.getElementById("left-panel");
+        const rp = document.getElementById("right-panel");
+
+        fondo.className = "";
+        lp.classList.remove("active");
+        rp.classList.remove("active");
+
+        clockOnSimPage = name === "sim";
+        const clockEl = document.getElementById("mission-clock");
+        clockEl.style.display =
+          clockOnSimPage && missionClockInterval ? "flex" : "none";
+
+        if (name === "sim") {
+          fondo.classList.add("fuego");
+          lp.classList.add("active");
+          rp.classList.add("active");
+          document.getElementById("page-sim").classList.add("active");
+        } else {
+          document.getElementById("page-" + name).classList.add("active");
+        }
+      }
+
+      document.getElementById("pill-home").addEventListener("click", () => {
+        // Detener comunicación y reiniciar para una nueva conexión
+        if (ws.readyState === WebSocket.OPEN) {
+          try {
+            ws.send(JSON.stringify({ type: "stop_sim" }));
+          } catch (e) {}
+          try {
+            ws.send(JSON.stringify({ type: "toggle", value: false }));
+          } catch (e) {}
+        }
+        const sw = document.getElementById("switchh");
+        if (sw && sw.checked) sw.checked = false;
+        document.getElementById("com-select").classList.add("disabled");
+
+        stopMissionClock();
+        resetTest();
+
+        flightData = null;
+        const sel = document.getElementById("graph-select");
+        if (sel) {
+          sel.value = "";
+          sel.disabled = true;
+        }
+        const btn = document.getElementById("btn-load-csv");
+        if (btn) btn.textContent = "📂 Cargar CSV";
+
+        showPage("home");
+      });
+
+      document
+        .getElementById("pill-sim")
+        .addEventListener("click", () => showPage("sim"));
+
+      document.getElementById("pill-graphs").addEventListener("click", () => {
+        showPage("graphs");
+        const sel = document.getElementById("graph-select");
+        if (flightData && sel && sel.value && sel.value !== "sim") {
+          sel.dispatchEvent(new Event("change"));
+        }
+      });
+
+      // ═══════════════════════════════════════════
+      // WEBSOCKET & CONTROL DE HARDWARE
+      // ═══════════════════════════════════════════
+      let ws = new WebSocket("ws://localhost:8765");
+      const dot = document.getElementById("ws-dot");
+
+      ws.onopen = () => {
+        dot.className = "connected";
+        try {
+          ws.send(JSON.stringify({ type: "stop_sim" }));
+        } catch (e) {}
+        resetTest();
+      };
+      ws.onclose = () => (dot.className = "");
+
+      ws.onmessage = (event) => {
+        try {
+          const d = JSON.parse(event.data);
+
+          // ── 1. LISTA DE PUERTOS COM ──
+          if (d.type === "com") {
+            const container = document.getElementById("com-options");
+            container.innerHTML = "";
+            if (d.ports && d.ports.length > 0) {
+              d.ports.forEach((p) => {
+                let opt = document.createElement("div");
+                opt.className = "sel-option";
+                opt.textContent = p;
+                opt.onclick = () => {
+                  selectedComPort = p;
+                  document.getElementById("port-label").textContent = p;
+                };
+                container.appendChild(opt);
+              });
+              if (!selectedComPort || !d.ports.includes(selectedComPort))
+                selectedComPort = d.ports[0];
+              document.getElementById("port-label").textContent =
+                selectedComPort;
+            } else {
+              container.innerHTML = '<div class="sel-option">Sin Puertos</div>';
+              selectedComPort = "";
+              document.getElementById("port-label").textContent = "Sin Puertos";
+            }
+          }
+
+          // ── 2. ARCHIVO CARGADO (solo tiempo + empuje) ──
+          else if (d.type === "file_loaded") {
+            flightData = { time: d.time || [], thrust: d.thrust || [] };
+            document.getElementById("btn-load-csv").textContent =
+              "✅ Archivo Cargado";
+            const sel = document.getElementById("graph-select");
+            sel.disabled = false;
+            sel.value = "thrust";
+            document.getElementById("pill-graphs").checked = true;
+            showPage("graphs");
+            sel.dispatchEvent(new Event("change"));
+          }
+
+          // ── 2b. ERROR AL CARGAR ──
+          else if (d.type === "error") {
+            const btn = document.getElementById("btn-load-csv");
+            if (btn) btn.textContent = "📂 Cargar CSV";
+            showSavedToast(
+              "Error: " + (d.message || "no se pudo cargar"),
+              false,
+            );
+            console.error("Error del servidor:", d.message);
+          }
+
+          // ── 3. ESTADO DEL ENSAYO / REPRODUCCIÓN ──
+          else if (d.type === "status") {
+            if (d.value === "running") {
+              resetTest();
+              clockOnSimPage = true;
+              startMissionClock();
+              if (
+                document.getElementById("page-sim").classList.contains("active")
+              ) {
+                document.getElementById("mission-clock").style.display = "flex";
+              }
+            } else if (d.value === "serial_connected") {
+              resetTest();
+            } else if (d.value === "serial_disconnected") {
+              stopMissionClock();
+            }
+            // "done" / "stopped": dejamos el reloj con el tiempo final
+          }
+
+          // ── 4. MUESTRA DE DATOS (empuje + tiempo) ──
+          else if (d.type === "data") {
+            ingestSample(parseFloat(d.t), parseFloat(d.thrust));
+          }
+
+          // ── 5. CONFIRMACIÓN DE GUARDADO EN SERVIDOR ──
+          else if (d.type === "saved") {
+            if (d.ok) {
+              showSavedToast(
+                "✓ Guardado en servidor: " +
+                  (d.file || "") +
+                  " (" +
+                  (d.rows || 0) +
+                  " filas)",
+                true,
+              );
+            } else {
+              showSavedToast("No se pudo guardar: " + (d.message || ""), false);
+            }
+          }
+        } catch (e) {
+          console.error("Error procesando mensaje:", e);
+        }
+      };
+
+      // ── SWITCH Y BOTÓN DE INICIO ──
+      document.getElementById("switchh").addEventListener("input", (e) => {
+        const selUI = document.getElementById("com-select");
+        if (e.target.checked) {
+          selUI.classList.remove("disabled");
+          document.getElementById("port-label").textContent = "Buscando...";
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: "refresh_ports" }));
+            setTimeout(() => {
+              if (
+                document.getElementById("port-label").textContent ===
+                "Buscando..."
+              ) {
+                document.getElementById("port-label").textContent =
+                  selectedComPort || "Sin Puertos";
+              }
+            }, 500);
+          }
+        } else {
+          selUI.classList.add("disabled");
+          if (ws.readyState === WebSocket.OPEN)
+            ws.send(JSON.stringify({ type: "toggle", value: false }));
+        }
+      });
+
+      document.getElementById("launch1").addEventListener("click", () => {
+        const isToggleOn = document.getElementById("switchh").checked;
+        if (
+          isToggleOn &&
+          selectedComPort !== "" &&
+          selectedComPort !== "Sin Puertos"
+        ) {
+          if (ws.readyState === WebSocket.OPEN) {
+            resetTest();
+            ws.send(
+              JSON.stringify({
+                type: "toggle",
+                value: true,
+                port: selectedComPort,
+              }),
+            );
+            document.getElementById("pill-sim").checked = true;
+            showPage("sim");
+          }
+        } else {
+          alert(
+            "Primero enciende el interruptor (switch) y selecciona un puerto COM válido de tu computadora.",
+          );
+        }
+      });
+
+      // ── BOTÓN DE CORTE DE COMUNICACIÓN (junto a la gráfica) ──
+      document.getElementById("stop-btn").addEventListener("click", () => {
+        if (ws.readyState === WebSocket.OPEN) {
+          try {
+            ws.send(JSON.stringify({ type: "stop_sim" }));
+          } catch (e) {}
+          try {
+            ws.send(JSON.stringify({ type: "toggle", value: false }));
+          } catch (e) {}
+        }
+        // Apagar el switch de conexión y bloquear el selector de puerto
+        const sw = document.getElementById("switchh");
+        if (sw && sw.checked) sw.checked = false;
+        document.getElementById("com-select").classList.add("disabled");
+        // Conservamos la curva y las métricas en pantalla
+        showSavedToast("Comunicación detenida", true);
+      });
+
+      // ── CARGAR CSV ──
+      document.getElementById("btn-load-csv").addEventListener("click", () => {
+        if (ws.readyState === WebSocket.OPEN)
+          ws.send(JSON.stringify({ type: "load_csv" }));
+      });
+
+      // ── SELECTOR DE GRÁFICAS ──
+      document
+        .getElementById("graph-select")
+        .addEventListener("change", (e) => {
+          const v = e.target.value;
+          if (v === "sim") {
+            document.getElementById("pill-sim").checked = true;
+            showPage("sim");
+            if (ws.readyState === WebSocket.OPEN)
+              ws.send(JSON.stringify({ type: "start_sim" }));
+          } else if (v === "thrust" && flightData && flightData.time) {
+            const pair = flightData.time.map((t, i) => [
+              t,
+              flightData.thrust[i],
+            ]);
+            staticChart.updateSeries([{ name: "Empuje (kg)", data: pair }]);
+            staticChart.updateOptions({
+              yaxis: { min: 0, title: { text: "Empuje (kg)" } },
+            });
+          }
+        });
+
+      // ── GUARDAR (solo 2 parámetros: tiempo y empuje) ──
+      // Banda de empuje considerada "cero" (ruido / tara antes de la ignición).
+      const ZERO_BAND_KG = 5;
+
+      // Elimina las muestras iniciales dentro de ±ZERO_BAND_KG (empuje ~0) hasta
+      // la primera que supera el umbral (ignición) y reancla el tiempo a 0.
+      function trimLeadingZeros(rows) {
+        const start = rows.findIndex(
+          (r) => Math.abs(r.thrust) > ZERO_BAND_KG,
+        );
+        // -1: nunca superó el umbral · 0: ya arranca con empuje -> no recortar
+        if (start <= 0) return rows.map((r) => ({ t: r.t, thrust: r.thrust }));
+        const t0 = rows[start].t;
+        return rows
+          .slice(start)
+          .map((r) => ({ t: +(r.t - t0).toFixed(4), thrust: r.thrust }));
+      }
+
+      document.getElementById("pill-save").addEventListener("click", () => {
+        if (recordBuf.length < 2) {
+          showSavedToast("Sin datos para guardar", false);
+          document.getElementById("pill-sim").checked = true;
+          showPage("sim");
+          return;
+        }
+
+        // Limpiar el empuje ~0 del arranque antes de guardar
+        const cleaned = trimLeadingZeros(recordBuf);
+        const recortadas = recordBuf.length - cleaned.length;
+
+        flightData = {
+          time: cleaned.map((r) => r.t),
+          thrust: cleaned.map((r) => r.thrust),
+        };
+
+        const sel = document.getElementById("graph-select");
+        if (sel) {
+          sel.disabled = false;
+          sel.value = "thrust";
+        }
+
+        showSavedToast(
+          "✓ Datos guardados (" +
+            cleaned.length +
+            " muestras" +
+            (recortadas > 0 ? ", " + recortadas + " de empuje ~0 recortadas" : "") +
+            ")",
+          true,
+        );
+
+        document.getElementById("pill-graphs").checked = true;
+        showPage("graphs");
+        if (sel) sel.dispatchEvent(new Event("change"));
+
+        // Pedir al servidor que vuelque a archivo también
+        if (ws.readyState === WebSocket.OPEN) {
+          try {
+            ws.send(JSON.stringify({ type: "save" }));
+          } catch (e) {}
+        }
+      });
+
+      // ── TOAST DE CONFIRMACIÓN ──
+      function showSavedToast(text, ok) {
+        let t = document.getElementById("saved-toast");
+        if (!t) {
+          t = document.createElement("div");
+          t.id = "saved-toast";
+          document.body.appendChild(t);
+        }
+        t.textContent = text;
+        t.style.borderColor = ok ? "#3ad17a" : "#ff7a1e";
+        t.style.color = ok ? "#bff5d6" : "#ffd6b0";
+        t.classList.add("show");
+        clearTimeout(window._savedToastTimer);
+        window._savedToastTimer = setTimeout(
+          () => t.classList.remove("show"),
+          2600,
+        );
+      }
+    </script>
+  </body>
+</html>
